@@ -2,13 +2,12 @@
 
 import { useState } from 'react';
 
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
-
 import Logo from '@/components/Logo';
-
 import apiRequest, { saveAccessToken } from '@/lib/api';
 
 interface TokenResponse {
@@ -16,21 +15,21 @@ interface TokenResponse {
   token_type: string;
 }
 
-export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+const LoginPage = (): React.ReactNode => {
+  const [email, setEmail] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string>('');
 
-  const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
 
-    setError(null);
+    setError('');
     setIsLoading(true);
 
     try {
@@ -48,7 +47,7 @@ export default function LoginPage() {
     }
 
     catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid credentials. Please try again.')
+      setError(err instanceof Error ? err.message : 'Invalid credentials. Please try again.');
     }
 
     finally {
@@ -56,10 +55,26 @@ export default function LoginPage() {
     }
   };
 
+  const handleOAuth = async (provider: 'google' | 'github'): Promise<void> => {
+    setError('');
+    setIsLoading(true);
+
+    try {
+      const data = await apiRequest<{ url: string }>(`/auth/${provider}/login`);
+
+      window.location.href = data.url;
+    }
+
+    catch (err) {
+      setError(err instanceof Error ? err.message : `Failed to start ${provider} login.`);
+
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className='min-h-screen bg-white text-zinc-900 flex flex-col items-center justify-center px-4 py-12'>
       <div className='w-full max-w-sm'>
-
         {/* THE LOGO*/}
         <div className='mb-8'>
           <Logo size='md' />
@@ -80,7 +95,6 @@ export default function LoginPage() {
             <label className='block text-xs font-semibold text-zinc-600 mb-1.5'>
               Email
             </label>
-
             <input
               type='email'
               required
@@ -96,7 +110,6 @@ export default function LoginPage() {
             <label className='block text-xs font-semibold text-zinc-600 mb-1.5'>
               Password
             </label>
-
             <div className='relative'>
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -106,7 +119,6 @@ export default function LoginPage() {
                 placeholder='••••••••••••'
                 className='w-full h-11 pl-3.5 pr-10 bg-zinc-50 border border-zinc-200 rounded-lg text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white transition-all'
               />
-
               <button
                 type='button'
                 onClick={() => setShowPassword(!showPassword)}
@@ -131,8 +143,11 @@ export default function LoginPage() {
           >
             {isLoading ? <Loader2 size={16} className='animate-spin' /> : 'Sign In'}
           </button>
-
         </form>
+
+        {/* OAUTH BUTTONS */}
+        <button type='button' disabled={isLoading} onClick={() => handleOAuth('google')}>Login via Google</button>
+        <button type='button' disabled={isLoading} onClick={() => handleOAuth('github')}>Login via GitHub</button>
 
         {/* 4. THE LINK TO THE REGISTER PAGE */}
         <p className='text-center text-xs text-zinc-500 mt-6'>
@@ -141,8 +156,9 @@ export default function LoginPage() {
             Register
           </Link>
         </p>
-
       </div>
     </div>
   );
-}
+};
+
+export default LoginPage;

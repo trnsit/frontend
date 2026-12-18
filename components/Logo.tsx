@@ -7,7 +7,7 @@ interface LogoProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-export default function Logo({ className = '', size = 'md' }: LogoProps) {
+const Logo = ({ className = '', size = 'md' }: LogoProps): React.ReactNode => {
   const sizeClasses = {
     sm: 'text-2xl',
     md: 'text-3xl',
@@ -19,4 +19,6 @@ export default function Logo({ className = '', size = 'md' }: LogoProps) {
       TRANSIT
     </div>
   );
-}
+};
+
+export default Logo;

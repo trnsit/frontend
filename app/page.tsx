@@ -1,4 +1,4 @@
-export default function Home() {
+const Home = (): React.ReactNode => {
   return (
     <main className='p-8'>
       <h1 className='text-3xl font-bold'>Transit Frontend</h1>
@@ -7,4 +7,6 @@ export default function Home() {
       </p>
     </main>
   );
-}
+};
+
+export default Home;

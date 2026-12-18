@@ -2,13 +2,12 @@
 
 import { useState } from 'react';
 
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
-
 import Logo from '@/components/Logo';
-
 import apiRequest, { saveAccessToken } from '@/lib/api';
 
 interface TokenResponse {
@@ -16,22 +15,22 @@ interface TokenResponse {
   token_type: string;
 }
 
-export default function SignupPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+const SignupPage = (): React.ReactNode => {
+  const [email, setEmail] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
+  const [confirmPassword, setConfirmPassword] = useState<string>('');
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string>('');
 
   const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
 
-    setError(null);
+    setError('');
 
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
@@ -47,7 +46,7 @@ export default function SignupPage() {
 
     setIsLoading(true);
 
-    try{
+    try {
       const response = await apiRequest<TokenResponse>('/register', {
         method: 'POST',
         body: JSON.stringify({
@@ -82,7 +81,6 @@ export default function SignupPage() {
         <h1 className='text-2xl font-bold tracking-tight text-zinc-950'>
           Create an Account
         </h1>
-
         <p className='text-sm text-zinc-500 mt-1 mb-8'>
           Enter your details to get started with Transit.
         </p>
@@ -101,7 +99,6 @@ export default function SignupPage() {
             <label className='block text-xs font-semibold text-zinc-600 mb-1.5'>
               Email
             </label>
-
             <input
               type='email'
               required
@@ -117,7 +114,6 @@ export default function SignupPage() {
             <label className='block text-xs font-semibold text-zinc-600 mb-1.5'>
               Password
             </label>
-
             <div className='relative'>
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -127,7 +123,6 @@ export default function SignupPage() {
                 placeholder='••••••••••••'
                 className='w-full h-11 pl-3.5 pr-10 bg-zinc-50 border border-zinc-200 rounded-lg text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white transition-all'
               />
-
               <button
                 type='button'
                 onClick={() => setShowPassword(!showPassword)}
@@ -143,7 +138,6 @@ export default function SignupPage() {
             <label className='block text-xs font-semibold text-zinc-600 mb-1.5'>
               Confirm Password
             </label>
-
             <input
               type='password'
               required
@@ -162,7 +156,6 @@ export default function SignupPage() {
           >
             {isLoading ? <Loader2 size={16} className='animate-spin' /> : 'Create Account'}
           </button>
-
         </form>
 
         {/* THE LINK TO THE LOGIN PAGE  */}
@@ -172,8 +165,9 @@ export default function SignupPage() {
             Log in
           </Link>
         </p>
-
       </div>
     </div>
   );
-}
+};
+
+export default SignupPage;

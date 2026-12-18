@@ -15,9 +15,9 @@ export const metadata: Metadata = {
 
 const inter = Inter({ subsets: ['latin'] });
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
-  /* 'LayoutProps' is a Next.js concept.
-  It defines the allowed inputs (props) for a layout component—primarily the page content ({ children }) and any URL route parameters. */
+const RootLayout = ({ children }: LayoutProps<'/'>): React.ReactNode => {
+  // 'LayoutProps' is a Next.js concept.
+  // It defines the allowed inputs (props) for a layout component—primarily the page content ({ children }) and any URL route parameters.
 
   // The '<'/'>' specifies the route path so TypeScript knows which URL parameters apply to this specific layout.
 
@@ -28,4 +28,6 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       </body>
     </html>
   );
-}
+};
+
+export default RootLayout;
