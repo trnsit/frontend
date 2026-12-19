@@ -1,22 +1,40 @@
-@import 'tailwindcss'; /* This is the master switch that loads the entire Tailwind CSS library into your project. Without this line, classes like text-3xl, p-8, or flex won't do anything. */
+@import 'tailwindcss';  /* This is the master switch that loads the entire Tailwind CSS library into your project. Without this line, classes like text-3xl, p-8, or flex won't do anything. */
+
+/* '@theme' it defines tokens that Tailwind automatically turns into utility classes.
+ie, it teaches TailwindCSS new variables. */
+
+@theme inline {  /* The word 'inline' is just a small requirement when one variable points to another, like --font-mono: var(--font-ibm-mono) */
+    --color-canvas: #0c0c0e;
+    --color-panel: #131316;
+    --color-panel-hover: #1a1a1f;
+    --color-code: #09090b;
+    --color-hairline: #232328;
+    --color-ink: #ececf0;
+    --color-muted: #85858f;
+    --color-amber: #e5a00d;
+    --color-amber-hover: #f2b124;
+    --color-teal: #2dd4bf;
+    --color-danger: #f87171;
+
+    --font-mono: var(--font-ibm-mono), ui-monospace, monospace;
+}
 
 /* In Tailwind, styles are divided into "layers". Those are:
-    1. base (lowest prioriy):
+    1. base (lowest priority):
         This is where you set default styling for core HTML tags (like <body>, <p>, or <h1>).
 
     2. components (medium priority):
         Here goes reusable, multi-property UI classes that you might want to reuse across your app (like a custom button or card).
 
     3. utilities (highest priority):
-        Here goes single-purpose helper classes that do one specific job (like p-4, flex, hidden, text-red-500).
-*/
+        Here goes single-purpose helper classes that do one specific job (like p-4, flex, hidden, text-red-500). */
 
 @layer base {
-  body {
-    @apply antialiased;
+    body {
+        @apply bg-canvas text-ink antialiased;
 
-    /* @apply lets you use a Tailwind class inside standard CSS. */
+        /* @apply lets you use a Tailwind class inside standard CSS. */
 
-    /* 'antialiased' turns on font-smoothing in the browser. It makes your text edges look crisp, smooth, and modern instead of jagged and pixelated on computer screens. */
-  }
+        /* 'antialiased' turns on font-smoothing in the browser. It makes your text edges look crisp, smooth, and modern instead of jagged and pixelated on computer screens. */
+    }
 }

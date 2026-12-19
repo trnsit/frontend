@@ -8,8 +8,8 @@ export const accountKeys = {
 
 export const useGetCurrentUser = (enabled: boolean = true): UseQueryResult<UserInfo, Error> => {
     return useQuery({
-      queryKey: accountKeys.me,
-      queryFn: getCurrentUser,
-      enabled
+        queryKey: accountKeys.me,
+        queryFn: getCurrentUser,
+        enabled
     });
 };

@@ -5,14 +5,14 @@ import { useRouter } from 'next/navigation';
 
 import { useQueryClient } from '@tanstack/react-query';
 
-import { User, Mail, ShieldCheck, Fingerprint, Calendar, LogOut, ArrowLeft } from 'lucide-react';
+import { User, Mail, ShieldCheck, Fingerprint, Calendar, LogOut, Loader2 } from 'lucide-react';
 
 import { useRequireAuth } from '@/hooks/auth';
 import { useGetCurrentUser } from '@/hooks/accounts';
 
 import { clearAccessToken } from '@/lib/api';
 
-import Logo from '@/components/Logo';
+import Navbar from '@/components/NavBar';
 
 const Profile = (): React.ReactNode => {
     const hasToken = useRequireAuth();
@@ -37,61 +37,60 @@ const Profile = (): React.ReactNode => {
 
     if (!hasToken || isLoading) {
         return (
-            <div className='min-h-screen bg-white flex items-center justify-center text-sm text-zinc-500'>
-                Loading...
+            <div className='min-h-screen bg-canvas text-ink'>
+                <Navbar />
+                <main className='max-w-3xl mx-auto px-4 sm:px-6 py-8 flex items-center gap-2 text-xs font-mono text-muted'>
+                    <Loader2 size={14} className='animate-spin text-amber' />
+                    Loading profile...
+                </main>
             </div>
         );
     }
 
     if (error || !user) {
         return (
-            <div className='min-h-screen bg-white flex flex-col items-center justify-center gap-3 px-4 text-center'>
-                <p className='text-sm font-medium text-red-600'>
-                    {error?.message || 'Failed to load profile.'}
-                </p>
-                <Link href='/login' className='text-xs font-semibold text-zinc-950 hover:underline'>
-                    Return to Sign In
-                </Link>
+            <div className='min-h-screen bg-canvas text-ink'>
+                <Navbar />
+                <main className='max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-3'>
+                    <div className='px-4 py-3 rounded-md bg-danger/10 border border-danger/30 text-xs text-danger font-mono'>
+                        {error?.message || 'Failed to load profile.'}
+                    </div>
+                    <Link href='/login' className='inline-block text-xs font-medium text-amber hover:underline'>
+                        Return to Sign In
+                    </Link>
+                </main>
             </div>
         );
     }
 
     return (
-        <div className='min-h-screen bg-white text-zinc-900 py-12 px-4 sm:px-6'>
-            <div className='max-w-2xl mx-auto'>
-                {/* Top Bar: Back Link & Logo */}
-                <div className='flex items-center justify-between mb-8 pb-4 border-b border-zinc-100'>
-                    <Link
-                        href='/login'
-                        className='inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-500 hover:text-zinc-950 transition-colors'
-                    >
-                        <ArrowLeft size={14} /> Back to Sign In
-                    </Link>
-                    <Logo size='sm' />
-                </div>
-
+        <div className='min-h-screen bg-canvas text-ink'>
+            <Navbar />
+            <main className='max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6'>
                 {/* Page Title */}
-                <div className='mb-8'>
-                    <h1 className='text-2xl font-bold tracking-tight text-zinc-950'>
-                        Account Profile
-                    </h1>
-                    <p className='text-sm text-zinc-500 mt-1'>
-                        Manage your credentials and view security workspace details.
+                <div className='pb-5 border-b border-hairline'>
+                    <p className='text-xs font-mono uppercase tracking-wider text-muted'>
+                        Account
                     </p>
+                    <h1 className='text-2xl font-semibold tracking-tight text-ink mt-1'>
+                        Profile
+                    </h1>
                 </div>
 
                 {/* Profile Card */}
-                <div className='border border-zinc-200 rounded-xl overflow-hidden bg-white shadow-sm'>
+                <div className='bg-panel border border-hairline rounded-md overflow-hidden'>
                     {/* User Header */}
-                    <div className='p-6 bg-zinc-50 border-b border-zinc-200 flex items-center gap-4'>
-                        <div className='w-14 h-14 rounded-full bg-zinc-200 text-zinc-700 flex items-center justify-center font-bold text-lg'>
-                            <User size={24} />
+                    <div className='p-5 bg-panel-hover/60 border-b border-hairline flex items-center gap-4'>
+                        <div className='w-12 h-12 rounded-md bg-code border border-hairline text-muted flex items-center justify-center'>
+                            <User size={20} />
                         </div>
-                        <div>
-                            <h2 className='text-base font-bold text-zinc-950'>{user.email}</h2>
-                            <div className='flex items-center gap-2 mt-1'>
-                                <span className='w-2 h-2 rounded-full bg-emerald-500' />
-                                <span className='text-xs font-medium text-emerald-700'>
+                        <div className='min-w-0'>
+                            <h2 className='font-mono text-sm font-medium text-ink truncate'>
+                                {user.email}
+                            </h2>
+                            <div className='flex items-center gap-2 mt-1.5'>
+                                <span className={`w-1.5 h-1.5 rounded-full ${user.is_active ? 'bg-teal' : 'bg-danger'}`} />
+                                <span className={`font-mono text-xs uppercase ${user.is_active ? 'text-teal' : 'text-danger'}`}>
                                     {user.is_active ? 'Active Account' : 'Inactive'}
                                 </span>
                             </div>
@@ -99,58 +98,54 @@ const Profile = (): React.ReactNode => {
                     </div>
 
                     {/* Details List */}
-                    <div className='divide-y divide-zinc-100 p-2 text-sm'>
-                        {/* Email */}
-                        <div className='p-4 flex items-center justify-between'>
-                            <div className='flex items-center gap-3 text-zinc-600'>
-                                <Mail size={16} className='text-zinc-400' />
-                                <span className='font-medium text-xs'>Email Address</span>
+                    <div className='divide-y divide-hairline text-xs'>
+                        <div className='px-5 py-3.5 flex items-center justify-between gap-4'>
+                            <div className='flex items-center gap-2.5 text-muted'>
+                                <Mail size={14} />
+                                <span>Email Address</span>
                             </div>
-                            <span className='font-semibold text-zinc-900 text-xs'>{user.email}</span>
+                            <span className='font-mono text-ink truncate'>{user.email}</span>
                         </div>
-
-                        {/* User ID */}
-                        <div className='p-4 flex items-center justify-between'>
-                            <div className='flex items-center gap-3 text-zinc-600'>
-                                <Fingerprint size={16} className='text-zinc-400' />
-                                <span className='font-medium text-xs'>User ID</span>
+                        <div className='px-5 py-3.5 flex items-center justify-between gap-4'>
+                            <div className='flex items-center gap-2.5 text-muted'>
+                                <Fingerprint size={14} />
+                                <span>User ID</span>
                             </div>
-                            <span className='font-mono text-xs text-zinc-500'>{user.id}</span>
+                            <span className='font-mono text-muted truncate'>{user.id}</span>
                         </div>
-
-                        {/* Created At */}
-                        <div className='p-4 flex items-center justify-between'>
-                            <div className='flex items-center gap-3 text-zinc-600'>
-                                <Calendar size={16} className='text-zinc-400' />
-                                <span className='font-medium text-xs'>Member Since</span>
+                        <div className='px-5 py-3.5 flex items-center justify-between gap-4'>
+                            <div className='flex items-center gap-2.5 text-muted'>
+                                <Calendar size={14} />
+                                <span>Member Since</span>
                             </div>
-                            <span className='text-zinc-700 text-xs'>{new Date(user.created_at).toLocaleDateString()}</span>
+                            <span className='font-mono text-ink tabular-nums'>
+                                {new Date(user.created_at).toLocaleDateString()}
+                            </span>
                         </div>
-
-                        {/* Security Status */}
-                        <div className='p-4 flex items-center justify-between'>
-                            <div className='flex items-center gap-3 text-zinc-600'>
-                                <ShieldCheck size={16} className='text-zinc-400' />
-                                <span className='font-medium text-xs'>Security Role</span>
+                        <div className='px-5 py-3.5 flex items-center justify-between gap-4'>
+                            <div className='flex items-center gap-2.5 text-muted'>
+                                <ShieldCheck size={14} />
+                                <span>Security Role</span>
                             </div>
-                            <span className='text-xs font-semibold px-2.5 py-1 rounded-md bg-zinc-100 text-zinc-800'>
+                            <span className='font-mono text-xs px-2 py-0.5 rounded bg-code border border-hairline text-ink'>
                                 Workspace Administrator
                             </span>
                         </div>
                     </div>
 
                     {/* Sign Out Action */}
-                    <div className='p-4 bg-zinc-50 border-t border-zinc-200 flex justify-end'>
+                    <div className='px-5 py-3.5 bg-panel-hover/40 border-t border-hairline flex justify-end'>
                         <button
                             type='button'
                             onClick={handleSignOut}
-                            className='inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer'
+                            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-hairline text-xs font-medium text-muted hover:text-danger hover:border-danger/40 transition-colors cursor-pointer'
                         >
-                            <LogOut size={14} /> Sign Out
+                            <LogOut size={13} />
+                            Sign Out
                         </button>
                     </div>
                 </div>
-            </div>
+            </main>
         </div>
     );
 };

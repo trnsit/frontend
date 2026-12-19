@@ -12,154 +12,162 @@ import apiRequest, { saveAccessToken } from '@/lib/api';
 import Logo from '@/components/Logo';
 
 interface TokenResponse {
-  access_token: string;
-  token_type: string;
+    access_token: string;
+    token_type: string;
 }
 
 const LoginPage = (): React.ReactNode => {
-  const [email, setEmail] = useState<string>('');
-  const [password, setPassword] = useState<string>('');
+    const [email, setEmail] = useState<string>('');
+    const [password, setPassword] = useState<string>('');
 
-  const [error, setError] = useState<string>('');
+    const [error, setError] = useState<string>('');
 
-  const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [showPassword, setShowPassword] = useState<boolean>(false);
+    const [isLoading, setIsLoading] = useState<boolean>(false);
 
-  const router = useRouter();
+    const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
-    e.preventDefault();
+    const handleSubmit = async (e: React.FormEvent): Promise<void> => {
+        e.preventDefault();
 
-    setError('');
-    setIsLoading(true);
+        setError('');
+        setIsLoading(true);
 
-    try {
-      const response = await apiRequest<TokenResponse>('/login', {
-        method: 'POST',
-        body: JSON.stringify({
-          email: email.trim(),
-          password: password
-        })
-      });
+        try {
+            const response = await apiRequest<TokenResponse>('/login', {
+                method: 'POST',
+                body: JSON.stringify({
+                    email: email.trim(),
+                    password: password
+                })
+            });
 
-      saveAccessToken(response.access_token);
+            saveAccessToken(response.access_token);
 
-      router.push('/profile');
-    }
+            router.push('/repositories');
+        }
 
-    catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid credentials. Please try again.');
-    }
+        catch (err) {
+            setError(err instanceof Error ? err.message : 'Invalid credentials. Please try again.');
+        }
 
-    finally {
-      setIsLoading(false);
-    }
-  };
+        finally {
+            setIsLoading(false);
+        }
+    };
 
-  const handleOAuth = async (provider: 'google' | 'github'): Promise<void> => {
-    setError('');
-    setIsLoading(true);
+    const handleOAuth = async (provider: 'google' | 'github'): Promise<void> => {
+        setError('');
+        setIsLoading(true);
 
-    try {
-      const data = await apiRequest<{ url: string }>(`/auth/${provider}/login`);
+        try {
+            const data = await apiRequest<{ url: string }>(`/auth/${provider}/login`);
 
-      window.location.href = data.url;
-    }
+            window.location.href = data.url;
+        }
 
-    catch (err) {
-      setError(err instanceof Error ? err.message : `Failed to start ${provider} login.`);
+        catch (err) {
+            setError(err instanceof Error ? err.message : `Failed to start ${provider} login.`);
 
-      setIsLoading(false);
-    }
-  };
+            setIsLoading(false);
+        }
+    };
 
-  return (
-    <div className='min-h-screen bg-white text-zinc-900 flex flex-col items-center justify-center px-4 py-12'>
-      <div className='w-full max-w-sm'>
-        {/* THE LOGO*/}
-        <div className='mb-8'>
-          <Logo size='md' />
+    return (
+        <div className='min-h-screen bg-canvas text-ink flex flex-col items-center justify-center px-4 py-12'>
+            <div className='w-full max-w-sm bg-panel border border-hairline rounded-md p-7'>
+                <div className='mb-6'>
+                    <Logo size='md' />
+                </div>
+                <h1 className='text-xl font-semibold tracking-tight text-ink'>
+                    Sign In
+                </h1>
+                <p className='text-xs text-muted mt-1 mb-6'>
+                    Enter your details to access your workspace.
+                </p>
+                <form onSubmit={handleSubmit} className='space-y-4'>
+                    <div>
+                        <label className='block font-mono text-xs uppercase text-muted mb-1.5'>
+                            Email
+                        </label>
+                        <input
+                            type='email'
+                            required
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder='name@example.com'
+                            className='w-full h-10 px-3 bg-code border border-hairline rounded-md text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-amber transition-colors'
+                        />
+                    </div>
+                    <div>
+                        <label className='block font-mono text-xs uppercase text-muted mb-1.5'>
+                            Password
+                        </label>
+                        <div className='relative'>
+                            <input
+                                type={showPassword ? 'text' : 'password'}
+                                required
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                placeholder='••••••••••••'
+                                className='w-full h-10 pl-3 pr-10 bg-code border border-hairline rounded-md text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-amber transition-colors'
+                            />
+                            <button
+                                type='button'
+                                onClick={() => setShowPassword(!showPassword)}
+                                className='absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink transition-colors cursor-pointer'
+                            >
+                                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                            </button>
+                        </div>
+                    </div>
+
+                    {error && (
+                        <div className='px-3 py-2.5 rounded-md bg-danger/10 border border-danger/30 font-mono text-xs text-danger'>
+                            {error}
+                        </div>
+                    )}
+
+                    <button
+                        type='submit'
+                        disabled={isLoading}
+                        className='w-full h-10 mt-1 bg-amber hover:bg-amber-hover text-canvas rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer'
+                    >
+                        {isLoading ? <Loader2 size={15} className='animate-spin' /> : 'Sign In'}
+                    </button>
+                </form>
+                <div className='my-5 flex items-center gap-3'>
+                    <div className='flex-1 h-px bg-hairline' />
+                    <span className='font-mono text-xs uppercase text-muted'>or</span>
+                    <div className='flex-1 h-px bg-hairline' />
+                </div>
+                <div className='grid grid-cols-2 gap-2.5'>
+                    <button
+                        type='button'
+                        disabled={isLoading}
+                        onClick={() => handleOAuth('google')}
+                        className='h-9 rounded-md border border-hairline bg-code hover:bg-panel-hover text-xs font-medium text-ink transition-colors disabled:opacity-60 cursor-pointer'
+                    >
+                        Google
+                    </button>
+                    <button
+                        type='button'
+                        disabled={isLoading}
+                        onClick={() => handleOAuth('github')}
+                        className='h-9 rounded-md border border-hairline bg-code hover:bg-panel-hover text-xs font-medium text-ink transition-colors disabled:opacity-60 cursor-pointer'
+                    >
+                        GitHub
+                    </button>
+                </div>
+                <p className='text-center text-xs text-muted mt-6'>
+                    Don&apos;t have an account?{' '}
+                    <Link href='/signup' className='font-medium text-amber hover:underline'>
+                        Register
+                    </Link>
+                </p>
+            </div>
         </div>
-
-        {/* HEADING */}
-        <h1 className='text-2xl font-bold tracking-tight text-zinc-950'>
-          Sign In
-        </h1>
-        <p className='text-sm text-zinc-500 mt-1 mb-8'>
-          Enter your details to access your account.
-        </p>
-
-        {/* THE FORM */}
-        <form onSubmit={handleSubmit} className='space-y-4'>
-          {/* EMAIL */}
-          <div>
-            <label className='block text-xs font-semibold text-zinc-600 mb-1.5'>
-              Email
-            </label>
-            <input
-              type='email'
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder='name@example.com'
-              className='w-full h-11 px-3.5 bg-zinc-50 border border-zinc-200 rounded-lg text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white transition-all'
-            />
-          </div>
-
-          {/* PASSWORD */}
-          <div>
-            <label className='block text-xs font-semibold text-zinc-600 mb-1.5'>
-              Password
-            </label>
-            <div className='relative'>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder='••••••••••••'
-                className='w-full h-11 pl-3.5 pr-10 bg-zinc-50 border border-zinc-200 rounded-lg text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white transition-all'
-              />
-              <button
-                type='button'
-                onClick={() => setShowPassword(!showPassword)}
-                className='absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 transition-colors'
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-          </div>
-
-          {error && (
-            <div className='p-3 mb-4 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600 font-medium'>
-              {error}
-            </div>
-          )}
-
-          {/* THE SUBMIT BUTTON */}
-          <button
-            type='submit'
-            disabled={isLoading}
-            className='w-full h-11 mt-2 bg-zinc-950 hover:bg-zinc-800 text-white rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer'
-          >
-            {isLoading ? <Loader2 size={16} className='animate-spin' /> : 'Sign In'}
-          </button>
-        </form>
-
-        {/* OAUTH BUTTONS */}
-        <button type='button' disabled={isLoading} onClick={() => handleOAuth('google')}>Login via Google</button>
-        <button type='button' disabled={isLoading} onClick={() => handleOAuth('github')}>Login via GitHub</button>
-
-        {/* 4. THE LINK TO THE REGISTER PAGE */}
-        <p className='text-center text-xs text-zinc-500 mt-6'>
-          Don&apos;t have an account?{' '}
-          <Link href='/signup' className='font-semibold text-zinc-950 hover:underline'>
-            Register
-          </Link>
-        </p>
-      </div>
-    </div>
-  );
+    );
 };
 
 export default LoginPage;
