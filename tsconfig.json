@@ -18,10 +18,17 @@
         "name": "next"
       }
     ],
+
     "paths": {
       "@/*": ["./*"]
-    }
+    },
+
+    // ADDITIONAL
+    "noUncheckedIndexedAccess": true,  // Makes TypeScript treat array[0] or record[key] as T | undefined instead of lying that it always exists. Classic production bug catcher.
+    "noFallthroughCasesInSwitch": true,  // Stops accidental missing break/return bugs in switch statements.
+    "forceConsistentCasingInFileNames": true  // Prevents "works on Windows, breaks on Linux CI" import casing bugs.
   },
+
   "include": [
     "next-env.d.ts",
     "**/*.ts",
@@ -30,5 +37,6 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
+
   "exclude": ["node_modules"]
 }

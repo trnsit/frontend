@@ -6,6 +6,8 @@ import type { Metadata } from 'next';
 
 import { Inter } from 'next/font/google';
 
+import QueryProvider from '@/components/QueryProvider';
+
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -24,7 +26,7 @@ const RootLayout = ({ children }: LayoutProps<'/'>): React.ReactNode => {
   return (
     <html lang='en' className={`h-full antialiased`}>
       <body className={`min-h-full bg-white text-zinc-950 flex flex-col ${inter.className}`}>
-        {children}
+        <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
   );
