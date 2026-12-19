@@ -2,19 +2,16 @@
 
 import { useState, useEffect } from 'react';
 
+import { useTriggerScan } from '@/hooks/scans';
 import { useGetRepositories, useGetRemoteGitHubRepositories, useCreateRepository, useDeleteRepository } from '@/hooks/repositories';
 
 import { getAccessToken } from '@/lib/api';
-import { triggerScan } from '@/lib/scans';
 import { RepositoryCreate } from '@/lib/repositories';
 
 import { useRouter } from 'next/navigation';
 
 const Repositories = (): React.ReactNode => {
     const [hasToken, setHasToken] = useState<boolean>(false);
-    
-    const [scanningId, setScanningId] = useState<string>('');
-    const [scanError, setScanError] = useState<string>('');
 
     const router = useRouter();
 
@@ -58,52 +55,37 @@ const Repositories = (): React.ReactNode => {
         error: remoteGitHubError,
         refetch: fetchRemoteGitHubRepositories
     } = useGetRemoteGitHubRepositories();
-    
+
     const handleGitHubCollect = (): void => {
-        setScanError('');
-        
         fetchRemoteGitHubRepositories();
     };
 
     const createRepositoryMutation = useCreateRepository();
 
     const handleCreateRepository = (data: RepositoryCreate): void => {
-        setScanError('');
-
         createRepositoryMutation.mutate(data);
     };
 
     const deleteRepositoryMutation = useDeleteRepository();
 
     const handleDelete = (id: string): void => {
-        setScanError('');
-
         deleteRepositoryMutation.mutate(id);
     };
 
+    const triggerScanMutation = useTriggerScan();
+
     const error =
-    scanError ||
-    repositoriesError?.message ||
-    remoteGitHubError?.message ||
-    createRepositoryMutation.error?.message ||
-    deleteRepositoryMutation.error?.message ||
-    '';
+        triggerScanMutation.error?.message ||
+        repositoriesError?.message ||
+        remoteGitHubError?.message ||
+        createRepositoryMutation.error?.message ||
+        deleteRepositoryMutation.error?.message ||
+        '';
 
-    const handleScan = async (repositoryId: string): Promise<void> => {
-        setScanError('');
-        setScanningId(repositoryId);
-        
-        try {
-            const scan = await triggerScan(repositoryId);
-            
-            router.push(`/scans/${scan.id}`);
-        }
-
-        catch (err) {
-            setScanError(err instanceof Error ? err.message : 'Failed to start scan.');
-
-            setScanningId('');
-        }
+    const handleScan = (repositoryId: string): void => {
+        triggerScanMutation.mutate(repositoryId, {
+            onSuccess: (scan) => router.push(`/scans/${scan.id}`)
+        });
     };
 
     if (!hasToken || isLoading) {
@@ -143,9 +125,9 @@ const Repositories = (): React.ReactNode => {
                                 type='button'
                                 onClick={() => handleScan(r.id)}
                                 className='text-sm text-zinc-900 cursor-pointer'
-                                disabled={scanningId===r.id}
+                                disabled={triggerScanMutation.isPending && triggerScanMutation.variables === r.id}
                             >
-                                {scanningId === r.id ? 'Starting...' : 'Scan'}
+                                {triggerScanMutation.isPending && triggerScanMutation.variables === r.id ? 'Starting...' : 'Scan'}
                             </button>
                         </div>
                     ))

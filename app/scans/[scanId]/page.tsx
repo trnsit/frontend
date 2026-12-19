@@ -5,23 +5,20 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 
+import { useGetScan } from '@/hooks/scans';
+import { usePlanMigration, useExecuteMigration } from '@/hooks/migrations';
+
 import { getAccessToken } from '@/lib/api';
-import { Scan, getScan, ScanFinding } from '@/lib/scans';
+import { type ScanFinding } from '@/lib/scans';
 import { getRepository, getRepositoryFile } from '@/lib/repositories';
-import { MigrationExecuteResponse, MigrationPlanResponse, planMigration, executeMigration } from '@/lib/migrations';
 
 const Scans = (): React.ReactNode => {
-    const [scan, setScan] = useState<Scan | null>(null);
+    const [hasToken, setHasToken] = useState<boolean>(false);
+
     const [repoFullName, setRepoFullName] = useState<string>('');
     const [selectedFinding, setSelectedFinding] = useState<ScanFinding | null>(null);
-    const [plan, setPlan] = useState<MigrationPlanResponse | null>(null);
-    const [execResult, setExecResult] = useState<MigrationExecuteResponse | null>(null);
-    const [isPlanning, setIsPlanning] = useState<boolean>(false);
-    const [isExecuting, setIsExecuting] = useState<boolean>(false);
 
-    const [error, setError] = useState<string>('');
-
-    const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [prepError, setPrepError] = useState<string>('');
 
     const { scanId } = useParams<{ scanId: string }>();
 
@@ -39,47 +36,23 @@ const Scans = (): React.ReactNode => {
             return;
         }
 
-        const loadScan = async (): Promise<void> => {
-            try {
-                const data = await getScan(scanId);
+        Promise.resolve().then(() => setHasToken(true));
+    }, [router]);
 
-                setScan(data);
+    const {
+        data: scan,
+        isLoading,
+        error: scanError
+    } = useGetScan(scanId, hasToken);
 
-                if (data.status !== 'pending' && data.status !== 'running' && intervalId) {
-                    clearInterval(intervalId);
-                }
-            }
-
-            catch (err) {
-                setError(err instanceof Error ? err.message : 'Failed to load scan.');
-
-                if (intervalId) {
-                    clearInterval(intervalId);
-                }
-            }
-
-            finally {
-                setIsLoading(false);
-            }
-        };
-
-        const intervalId = setInterval(loadScan, 3000);
-        
-        loadScan();
-
-        return () => {
-            clearInterval(intervalId);
-        };
-    }, [router, scanId]);
+    const planMigrationMutation = usePlanMigration();
 
     const handlePlanMigration = async (finding: ScanFinding): Promise<void> => {
         if (!scan) return;
 
-        setError('');
-        setPlan(null);
-        setExecResult(null);
+        setPrepError('');
 
-        setIsPlanning(true);
+        planMigrationMutation.reset();  // Clears the previous plan and error whenever you switch to a different finding — replacing setPlan(null) and setError('')!).
 
         setSelectedFinding(finding);
 
@@ -89,42 +62,48 @@ const Scans = (): React.ReactNode => {
             setRepoFullName(repo.full_name);
 
             const file = await getRepositoryFile(scan.repository_id, finding.file_path);
-            const res = await planMigration({ file_path: finding.file_path, line_number: finding.line_number, algorithm: finding.algorithm, category: finding.category, code_content: file.content });
 
-            setPlan(res);
+            planMigrationMutation.mutate({
+                file_path: finding.file_path,
+                line_number: finding.line_number,
+                algorithm: finding.algorithm,
+                category: finding.category,
+                code_content: file.content
+            });
         }
 
         catch (err) {
-            setError (err instanceof Error ? err.message : 'Migration Planning not successful.');
-        }
-        
-        finally {
-            setIsPlanning(false);
+            setPrepError(err instanceof Error ? err.message : 'Migration planning preparation failed.');
         }
     };
 
-    const handleExecuteMigration = async (): Promise<void> => {
+    const executeMigrationMutation = useExecuteMigration();
+
+    const plan = planMigrationMutation.data;
+    const execResult = executeMigrationMutation.data;
+    const isPlanning = planMigrationMutation.isPending;
+    const isExecuting = executeMigrationMutation.isPending;
+
+    const error =
+        prepError ||
+        scanError?.message ||
+        planMigrationMutation.error?.message ||
+        executeMigrationMutation.error?.message ||
+        '';
+
+    const handleExecuteMigration = (): void => {
         if (!selectedFinding || !plan || !repoFullName) return;
 
-        setError('');
-        setIsExecuting(true);
+        setPrepError('');
 
-        try {
-            const res = await executeMigration({ repo_full_name: repoFullName, file_rel_path: selectedFinding.file_path, migrated_file_content: plan.migrated_file_content });
-            
-            setExecResult(res);
-        }
-        
-        catch (err) {
-            setError (err instanceof Error ? err.message : 'Migration execution failed.');
-        }
-
-        finally {
-            setIsExecuting(false);
-        }
+        executeMigrationMutation.mutate({
+            repo_full_name: repoFullName,
+            file_rel_path: selectedFinding.file_path,
+            migrated_file_content: plan.migrated_file_content
+        });
     };
 
-    if (isLoading) {
+    if (!hasToken || isLoading) {
         return (
             <div className='min-h-screen bg-white text-zinc-900 p-6'>
                 <p>Loading scan...</p>
