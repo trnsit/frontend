@@ -2,112 +2,111 @@
 
 import { useState, useEffect } from 'react';
 
+import { useRepositories, useRemoteGitHubRepositories, useCreateRepository, useDeleteRepository } from '@/hooks/repositories';
+
 import { getAccessToken } from '@/lib/api';
 import { triggerScan } from '@/lib/scans';
-import { Repository, RepositoryCreate, getRepositories, getRemoteGitHubRepositories, createRepository, deleteRepository } from '@/lib/repositories';
+import { RepositoryCreate } from '@/lib/repositories';
 
 import { useRouter } from 'next/navigation';
 
 const Repositories = (): React.ReactNode => {
-    const [repositories, setRepositories] = useState<Repository[]>([]);
-    const [remoteRepositories, setRemoteRepositories] = useState<RepositoryCreate[]>([]);
-
+    const [hasToken, setHasToken] = useState<boolean>(false);
+    
     const [scanningId, setScanningId] = useState<string>('');
-
-    const [error, setError] = useState<string>('');
-
-    const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [scanError, setScanError] = useState<string>('');
 
     const router = useRouter();
 
     useEffect(() => {
-        const loadRepositories = async (): Promise<void> => {
-            const token = getAccessToken();
+        const token = getAccessToken();
 
-            if (!token) {
-                router.replace('/login');
+        if (!token) {
+            router.replace('/login');
 
-                return;
-            }
+            return;
+        }
 
-            try {
-                const data = await getRepositories();
+        // A blank generic Promise object is created and resolved just to run the 'then' method
+        // to run 'setHasToken(true)' as a microtask to avoid React flagging calling setState directly inside useEffect:
+        Promise.resolve().then(() => setHasToken(true));
 
-                setRepositories(data);
-            }
-
-            catch (err) {
-                setError(err instanceof Error ? err.message : 'Failed to load repositories.');
-            }
-
-            finally {
-                setIsLoading(false);
-            }
-        };
-
-        loadRepositories();
+        // Promise.resolve() is just a built-in shortcut for: new Promise((resolve) => resolve()).
     }, [router]);
 
-    const handleDelete = async (id: string): Promise<void> => {
-        setError('');
+    // queryClient stores the cached data and metadata, and useRepositories() (via useQuery) returns a status wrapper object around that cache entry, containing fields like:
+    //     {
+    //     data,  -> Repository[] | undefined (the actual API response)
+    //     error,  -> Error | null
+    //     isLoading,  -> boolean (true on first fetch with no cached data)
+    //     isFetching,  -> boolean (true whenever a request is in flight)
+    //     isError,  -> boolean
+    //     isSuccess,  -> boolean
+    //     refetch,  -> () => function to manually re-run getRepositories
+    //     ...a few more helpers
+    //     }
 
-        try {
-            await deleteRepository(id);
+    const {
+        data: repositories = [],  // Renames data to repositories and defaults it to [] while loading (since data starts as undefined).
+        isLoading,
+        error: repositoriesError  // Renamed so it won't collide with errors from the other hooks we add next.
+    } = useRepositories(hasToken);
 
-            setRepositories((prev) => prev.filter((r) => r.id !== id));
-        }
-
-        catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to delete repository.');
-        }
+    const {
+        data: remoteGitHubRepositories = [],
+        isFetching: isFetchingRemoteGitHub,
+        error: remoteGitHubError,
+        refetch: fetchRemoteGitHubRepositories
+    } = useRemoteGitHubRepositories();
+    
+    const handleGitHubCollect = (): void => {
+        setScanError('');
+        
+        fetchRemoteGitHubRepositories();
     };
 
-    const handleGitHubCollect = async (): Promise<void> => {
-        setError('');
+    const createRepositoryMutation = useCreateRepository();
 
-        try {
-            const data = await getRemoteGitHubRepositories();
+    const handleCreateRepository = (data: RepositoryCreate): void => {
+        setScanError('');
 
-            setRemoteRepositories(data);
-        }
-
-        catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to fetch GitHub repositories.');
-        }
+        createRepositoryMutation.mutate(data);
     };
 
-    const handleCreateRepository = async (data: RepositoryCreate): Promise<void> => {
-        setError('');
+    const deleteRepositoryMutation = useDeleteRepository();
 
-        try {
-            const repository = await createRepository(data);
+    const handleDelete = (id: string): void => {
+        setScanError('');
 
-            setRepositories((prev) => [...prev, repository]);
-        }
-
-        catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to connect repository.');
-        }
+        deleteRepositoryMutation.mutate(id);
     };
+
+    const error =
+    scanError ||
+    repositoriesError?.message ||
+    remoteGitHubError?.message ||
+    createRepositoryMutation.error?.message ||
+    deleteRepositoryMutation.error?.message ||
+    '';
 
     const handleScan = async (repositoryId: string): Promise<void> => {
-        setError('');
+        setScanError('');
         setScanningId(repositoryId);
-
+        
         try {
             const scan = await triggerScan(repositoryId);
-
+            
             router.push(`/scans/${scan.id}`);
         }
 
         catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to start scan.');
+            setScanError(err instanceof Error ? err.message : 'Failed to start scan.');
 
             setScanningId('');
         }
     };
 
-    if (isLoading) {
+    if (!hasToken || isLoading) {
         return (
             <div className='min-h-screen bg-white text-zinc-900 p-6'>
                 <h1>Loading...</h1>
@@ -136,6 +135,7 @@ const Repositories = (): React.ReactNode => {
                                 type='button'
                                 onClick={() => handleDelete(r.id)}
                                 className='text-sm text-red-600 cursor-pointer'
+                                disabled={deleteRepositoryMutation.isPending}
                             >
                                 Delete
                             </button>
@@ -156,17 +156,19 @@ const Repositories = (): React.ReactNode => {
                     type='button'
                     onClick={handleGitHubCollect}
                     className='px-3 py-1.5 bg-zinc-950 text-white text-sm rounded cursor-pointer'
+                    disabled={isFetchingRemoteGitHub}
                 >
-                    Import From GitHub
+                    {isFetchingRemoteGitHub ? 'Fetching...' : 'Import From GitHub'}
                 </button>
 
-                {remoteRepositories.map((r) => (
+                {remoteGitHubRepositories.map((r) => (
                     <div key={r.external_repo_id} className='flex items-center gap-4 border p-2 rounded'>
                         <span>{r.full_name} ({r.default_branch})</span>
                         <button
                             type='button'
                             onClick={() => handleCreateRepository(r)}
                             className='text-sm text-blue-600 cursor-pointer'
+                            disabled={createRepositoryMutation.isPending}
                         >
                             Connect
                         </button>
