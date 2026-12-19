@@ -29,7 +29,7 @@ const QueryProvider = ({ children }: { children: React.ReactNode }): React.React
             {children}
             <ReactQueryDevtools initialIsOpen={false} />
         </QueryClientProvider>
-    )
+    );
 };
 
 export default QueryProvider;

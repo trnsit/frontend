@@ -1,19 +1,19 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 import Link from 'next/link';
-import { useRouter, useParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 
 import { useGetScan } from '@/hooks/scans';
+import { useRequireAuth } from '@/hooks/auth';
 import { usePlanMigration, useExecuteMigration } from '@/hooks/migrations';
 
-import { getAccessToken } from '@/lib/api';
 import { type ScanFinding } from '@/lib/scans';
 import { getRepository, getRepositoryFile } from '@/lib/repositories';
 
 const Scans = (): React.ReactNode => {
-    const [hasToken, setHasToken] = useState<boolean>(false);
+    const hasToken = useRequireAuth();
 
     const [repoFullName, setRepoFullName] = useState<string>('');
     const [selectedFinding, setSelectedFinding] = useState<ScanFinding | null>(null);
@@ -24,20 +24,6 @@ const Scans = (): React.ReactNode => {
 
     // Because a URL can have more than one dynamic segment (like /repositories/[repoId]/scans/[scanId]),
     // useParams() always returns an object—for example { scanId: 'abc-123' }—never a bare string.
-
-    const router = useRouter();
-
-    useEffect(() => {
-        const token = getAccessToken();
-
-        if (!token) {
-            router.replace('/login');
-
-            return;
-        }
-
-        Promise.resolve().then(() => setHasToken(true));
-    }, [router]);
 
     const {
         data: scan,
@@ -52,7 +38,8 @@ const Scans = (): React.ReactNode => {
 
         setPrepError('');
 
-        planMigrationMutation.reset();  // Clears the previous plan and error whenever you switch to a different finding — replacing setPlan(null) and setError('')!).
+        planMigrationMutation.reset();  // Clears the previous plan and error whenever you switch to a different finding — replacing setPlan(null) and setError('').
+        executeMigrationMutation.reset();
 
         setSelectedFinding(finding);
 

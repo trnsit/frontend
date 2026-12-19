@@ -1,67 +1,41 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { useQueryClient } from '@tanstack/react-query';
+
 import { User, Mail, ShieldCheck, Fingerprint, Calendar, LogOut, ArrowLeft } from 'lucide-react';
 
-import Logo from '@/components/Logo';
-import apiRequest, { getAccessToken, clearAccessToken } from '@/lib/api';
+import { useRequireAuth } from '@/hooks/auth';
+import { useGetCurrentUser } from '@/hooks/accounts';
 
-interface UserInfo {
-    id: string;
-    email: string;
-    is_active: boolean;
-    created_at: string;
-    updated_at: string;
-}
+import { clearAccessToken } from '@/lib/api';
+
+import Logo from '@/components/Logo';
 
 const Profile = (): React.ReactNode => {
-    const [user, setUser] = useState<UserInfo | null>(null);
+    const hasToken = useRequireAuth();
 
-    const [error, setError] = useState<string>('');
-
-    const [isLoading, setIsLoading] = useState<boolean>(true);
+    const queryClient = useQueryClient();
 
     const router = useRouter();
 
-    useEffect(() => {
-        const loadProfile = async (): Promise<void> => {
-            const token = getAccessToken();
-
-            if (!token) {
-                router.replace('/login');
-
-                return;
-            }
-
-            try {
-                const data = await apiRequest<UserInfo>('/users/me');
-
-                setUser(data);
-            }
-
-            catch (err) {
-                setError(err instanceof Error ? err.message : 'Failed to load profile.');
-            }
-
-            finally {
-                setIsLoading(false);
-            }
-        };
-
-        loadProfile();
-    }, [router]);
+    const {
+        data: user,
+        isLoading,
+        error
+    } = useGetCurrentUser(hasToken);
 
     const handleSignOut = (): void => {
         clearAccessToken();
 
+        queryClient.clear();
+
         router.replace('/login');
     };
 
-    if (isLoading) {
+    if (!hasToken || isLoading) {
         return (
             <div className='min-h-screen bg-white flex items-center justify-center text-sm text-zinc-500'>
                 Loading...
@@ -73,7 +47,7 @@ const Profile = (): React.ReactNode => {
         return (
             <div className='min-h-screen bg-white flex flex-col items-center justify-center gap-3 px-4 text-center'>
                 <p className='text-sm font-medium text-red-600'>
-                    {error}
+                    {error?.message || 'Failed to load profile.'}
                 </p>
                 <Link href='/login' className='text-xs font-semibold text-zinc-950 hover:underline'>
                     Return to Sign In
@@ -168,6 +142,7 @@ const Profile = (): React.ReactNode => {
                     {/* Sign Out Action */}
                     <div className='p-4 bg-zinc-50 border-t border-zinc-200 flex justify-end'>
                         <button
+                            type='button'
                             onClick={handleSignOut}
                             className='inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer'
                         >

@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
-
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import Logo from '@/components/Logo';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+
 import apiRequest, { saveAccessToken } from '@/lib/api';
+
+import Logo from '@/components/Logo';
 
 interface TokenResponse {
   access_token: string;

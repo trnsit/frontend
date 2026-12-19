@@ -6,7 +6,7 @@ export const repositoryKeys = {
     all: ['repositories'] as const,  // 'as const' to make the value static so no accidental pushes occur.
     remote: ['repositories', 'remote'] as const,
     detail: (id: string) => ['repositories', id] as const
-}
+};
 
 export const useGetRepositories = (enabled: boolean = true): UseQueryResult<Repository[], Error> => {  // UseQueryResult<TData, TError> has two generic slots — one for success, one for failure.
     return useQuery({

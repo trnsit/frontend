@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient, useMutation, type UseQueryResult, type UseMutationResult } from '@tanstack/react-query';
 
-import { getScan, triggerScan, Scan } from '@/lib/scans';
+import { getScan, triggerScan, type Scan } from '@/lib/scans';
 
 export const scanKeys = {
     detail: (id: string) => ['scans', id] as const,
