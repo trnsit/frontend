@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 
-import { useRepositories, useRemoteGitHubRepositories, useCreateRepository, useDeleteRepository } from '@/hooks/repositories';
+import { useGetRepositories, useGetRemoteGitHubRepositories, useCreateRepository, useDeleteRepository } from '@/hooks/repositories';
 
 import { getAccessToken } from '@/lib/api';
 import { triggerScan } from '@/lib/scans';
@@ -34,7 +34,7 @@ const Repositories = (): React.ReactNode => {
         // Promise.resolve() is just a built-in shortcut for: new Promise((resolve) => resolve()).
     }, [router]);
 
-    // queryClient stores the cached data and metadata, and useRepositories() (via useQuery) returns a status wrapper object around that cache entry, containing fields like:
+    // queryClient stores the cached data and metadata, and useGetRepositories() (via useQuery) returns a status wrapper object around that cache entry, containing fields like:
     //     {
     //     data,  -> Repository[] | undefined (the actual API response)
     //     error,  -> Error | null
@@ -50,14 +50,14 @@ const Repositories = (): React.ReactNode => {
         data: repositories = [],  // Renames data to repositories and defaults it to [] while loading (since data starts as undefined).
         isLoading,
         error: repositoriesError  // Renamed so it won't collide with errors from the other hooks we add next.
-    } = useRepositories(hasToken);
+    } = useGetRepositories(hasToken);
 
     const {
         data: remoteGitHubRepositories = [],
         isFetching: isFetchingRemoteGitHub,
         error: remoteGitHubError,
         refetch: fetchRemoteGitHubRepositories
-    } = useRemoteGitHubRepositories();
+    } = useGetRemoteGitHubRepositories();
     
     const handleGitHubCollect = (): void => {
         setScanError('');

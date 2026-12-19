@@ -8,7 +8,7 @@ export const repositoryKeys = {
     detail: (id: string) => ['repositories', id] as const
 }
 
-export const useRepositories = (enabled: boolean = true): UseQueryResult<Repository[], Error> => {  // UseQueryResult<TData, TError> has two generic slots — one for success, one for failure.
+export const useGetRepositories = (enabled: boolean = true): UseQueryResult<Repository[], Error> => {  // UseQueryResult<TData, TError> has two generic slots — one for success, one for failure.
     return useQuery({
         queryKey: repositoryKeys.all,
         queryFn: getRepositories,
@@ -16,7 +16,7 @@ export const useRepositories = (enabled: boolean = true): UseQueryResult<Reposit
     });
 };
 
-export const useRemoteGitHubRepositories = (): UseQueryResult<RepositoryCreate[], Error> => {
+export const useGetRemoteGitHubRepositories = (): UseQueryResult<RepositoryCreate[], Error> => {
     return useQuery({
         queryKey: repositoryKeys.remote,
         queryFn: getRemoteGitHubRepositories,
