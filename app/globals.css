@@ -36,5 +36,7 @@ ie, it teaches TailwindCSS new variables. */
         /* @apply lets you use a Tailwind class inside standard CSS. */
 
         /* 'antialiased' turns on font-smoothing in the browser. It makes your text edges look crisp, smooth, and modern instead of jagged and pixelated on computer screens. */
+
+        color-scheme: dark;
     }
 }

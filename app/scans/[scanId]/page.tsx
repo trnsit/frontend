@@ -26,6 +26,8 @@ const Scans = (): React.ReactNode => {
 
     const [prepError, setPrepError] = useState<string>('');
 
+    const [isPreparing, setIsPreparing] = useState<boolean>(false);
+
     const { scanId } = useParams<{ scanId: string }>();
 
     // Because a URL can have more than one dynamic segment (like /repositories/[repoId]/scans/[scanId]),
@@ -78,13 +80,17 @@ const Scans = (): React.ReactNode => {
         catch (err) {
             setPrepError(err instanceof Error ? err.message : 'Migration planning preparation failed.');
         }
+
+        finally {
+            setIsPreparing(false);
+        }
     };
 
     const executeMigrationMutation = useExecuteMigration();
 
     const plan = planMigrationMutation.data;
     const execResult = executeMigrationMutation.data;
-    const isPlanning = planMigrationMutation.isPending;
+    const isPlanning = isPreparing || planMigrationMutation.isPending;
     const isExecuting = executeMigrationMutation.isPending;
 
     const error =
@@ -165,6 +171,22 @@ const Scans = (): React.ReactNode => {
         : isFailed
             ? 'bg-danger'
             : 'bg-teal';
+
+    const getBadgeMeta = (category: string, isFalsePositive: boolean): { badgeClass: string; label: string } => {
+        if (isFalsePositive) {
+            return { badgeClass: 'bg-code border border-hairline text-muted', label: 'FALSE POSITIVE' };
+        }
+
+        if (category === 'POST_QUANTUM') {
+            return { badgeClass: 'bg-teal/15 text-teal', label: 'SAFE' };
+        }
+
+        if (category === 'QUANTUM_SAFE_CLASSICAL' || category === 'Library Import') {
+            return { badgeClass: 'bg-code border border-hairline text-muted', label: 'INFO' };
+        }
+
+        return { badgeClass: 'bg-amber/15 text-amber', label: 'REVIEW' };
+    };
 
     return (
         <div className='min-h-screen bg-canvas text-ink'>
@@ -258,11 +280,10 @@ const Scans = (): React.ReactNode => {
                                             key={tab}
                                             type='button'
                                             onClick={() => setFilter(tab)}
-                                            className={`px-2 py-0.5 rounded font-mono text-xs uppercase transition-colors cursor-pointer ${
-                                                filter === tab
+                                            className={`px-2 py-0.5 rounded font-mono text-xs uppercase transition-colors cursor-pointer ${filter === tab
                                                     ? 'bg-panel text-ink border border-hairline'
                                                     : 'text-muted hover:text-ink border border-transparent'
-                                            }`}
+                                                }`}
                                         >
                                             {tab === 'fp' ? 'FP' : tab}
                                         </button>
@@ -278,34 +299,30 @@ const Scans = (): React.ReactNode => {
                                 <div className='divide-y divide-hairline'>
                                     {visibleFindings.map((f) => {
                                         const isSelected = activeFinding?.id === f.id;
+                                        const { badgeClass, label } = getBadgeMeta(f.category, f.is_false_positive);
 
                                         return (
                                             <button
                                                 key={f.id}
                                                 type='button'
                                                 onClick={() => handleSelectFinding(f)}
-                                                className={`w-full text-left px-4 py-3.5 border-l-2 transition-colors cursor-pointer ${
-                                                    isSelected
+                                                className={`w-full text-left px-4 py-3.5 border-l-2 transition-colors cursor-pointer ${isSelected
                                                         ? 'bg-panel-hover border-l-amber'
                                                         : 'bg-panel border-l-transparent hover:bg-panel-hover/50'
-                                                } ${f.is_false_positive ? 'opacity-65' : ''}`}
+                                                    } ${f.is_false_positive ? 'opacity-65' : ''}`}
                                             >
                                                 <div className='flex items-center justify-between gap-2'>
                                                     <span className={`font-mono text-xs font-medium truncate ${f.is_false_positive ? 'line-through text-muted' : 'text-ink'}`}>
                                                         {f.file_path}:{f.line_number}
                                                     </span>
-                                                    <span className={`px-1.5 py-0.5 rounded font-mono text-xs shrink-0 ${
-                                                        f.is_false_positive
-                                                            ? 'bg-code border border-hairline text-muted'
-                                                            : 'bg-amber/15 text-amber'
-                                                    }`}>
+                                                    <span className={`px-1.5 py-0.5 rounded font-mono text-xs shrink-0 ${badgeClass}`}>
                                                         {f.algorithm}
                                                     </span>
                                                 </div>
                                                 <div className='flex items-center justify-between gap-2 mt-1.5 font-mono text-xs text-muted'>
                                                     <span className='truncate'>{f.category}</span>
                                                     <span className='shrink-0'>
-                                                        {f.is_false_positive ? 'FALSE POSITIVE' : 'REVIEW'}
+                                                        {label}
                                                     </span>
                                                 </div>
                                             </button>
@@ -316,7 +333,7 @@ const Scans = (): React.ReactNode => {
                         </section>
 
                         {/* Right: Migration Inspector */}
-                        <section className='lg:col-span-7 bg-panel border border-hairline rounded-md overflow-hidden'>
+                        <section className='lg:col-span-7 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto bg-panel border border-hairline rounded-md overflow-hidden'>
                             {!activeFinding ? (
                                 <div className='px-5 py-12 text-center text-xs font-mono text-muted'>
                                     Select a finding to inspect.
@@ -333,11 +350,7 @@ const Scans = (): React.ReactNode => {
                                             </h2>
                                         </div>
 
-                                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-mono text-xs ${
-                                            activeFinding.is_false_positive
-                                                ? 'bg-code border border-hairline text-muted'
-                                                : 'bg-amber/15 text-amber'
-                                        }`}>
+                                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-mono text-xs ${getBadgeMeta(activeFinding.category, activeFinding.is_false_positive).badgeClass}`}>
                                             <ShieldAlert size={12} />
                                             {activeFinding.algorithm}
                                         </span>
@@ -374,6 +387,12 @@ const Scans = (): React.ReactNode => {
                                                 <p className='text-sm text-ink leading-relaxed'>
                                                     {activeFinding.suggested_explanation}
                                                 </p>
+                                            </div>
+                                        )}
+
+                                        {error && (
+                                            <div className='px-3 py-2.5 rounded-md bg-danger/10 border border-danger/30 text-xs text-danger font-mono'>
+                                                {error}
                                             </div>
                                         )}
 
@@ -453,11 +472,10 @@ const Scans = (): React.ReactNode => {
                                         {/* Execution Result & Colorized Diff */}
                                         {isActiveFindingPlanned && execResult && (
                                             <div className='pt-4 border-t border-hairline space-y-3'>
-                                                <div className={`px-4 py-3 rounded-md border text-xs space-y-1 ${
-                                                    execResult.success
+                                                <div className={`px-4 py-3 rounded-md border text-xs space-y-1 ${execResult.success
                                                         ? 'bg-teal/10 border-teal/30 text-teal'
                                                         : 'bg-danger/10 border-danger/30 text-danger'
-                                                }`}>
+                                                    }`}>
                                                     <p className='font-medium'>{execResult.message}</p>
                                                     {execResult.branch && (
                                                         <p className='font-mono'>branch: {execResult.branch}</p>

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient, useMutation, type UseQueryResult, type UseMutationResult } from '@tanstack/react-query';
 
-import { getScan, triggerScan, type Scan } from '@/lib/scans';
+import { getScan, getScansByRepository, triggerScan, type Scan } from '@/lib/scans';
 
 export const scanKeys = {
     detail: (id: string) => ['scans', id] as const,
@@ -20,6 +20,14 @@ export const useGetScan = (scanId: string, enabled: boolean = true): UseQueryRes
 
         // refetchInterval — Replaces your entire setInterval / clearInterval logic from scans/[scanId]/page.tsx.
         // As soon as status leaves 'pending' / 'running', returning false stops polling automatically (and unmounting cleans it up automatically too).
+    });
+};
+
+export const useGetScansByRepository = (repositoryId: string, enabled: boolean = true): UseQueryResult<Scan[], Error> => {
+    return useQuery({
+        queryKey: scanKeys.byRepository(repositoryId),
+        queryFn: () => getScansByRepository(repositoryId),
+        enabled: enabled && Boolean(repositoryId)
     });
 };
 

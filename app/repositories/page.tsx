@@ -11,6 +11,7 @@ import { useGetRepositories, useGetRemoteGitHubRepositories, useCreateRepository
 import { type RepositoryCreate } from '@/lib/repositories';
 
 import Navbar from '@/components/NavBar';
+import RepoScanHistory from '@/components/RepoScanHistory';
 
 const Repositories = (): React.ReactNode => {
     const hasToken = useRequireAuth();
@@ -167,6 +168,7 @@ const Repositories = (): React.ReactNode => {
                                             <p className='text-xs font-mono text-muted'>
                                                 added {new Date(r.created_at).toLocaleDateString()}
                                             </p>
+                                            <RepoScanHistory repositoryId={r.id} />
                                         </div>
                                         <div className='flex items-center gap-2 shrink-0'>
                                             <button
