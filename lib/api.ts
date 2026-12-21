@@ -56,7 +56,61 @@ export const clearAccessToken = (): void => {
     }
 };
 
-const apiRequest = async <T>(endpoint: string, options: RequestInit = {}): Promise<T> => {
+const AUTH_ENDPOINTS = new Set(['/login', '/register', '/auth/refresh', '/auth/logout']);
+
+let refreshPromise: Promise<string | null> | null = null;
+
+const refreshAccessToken = async (): Promise<string | null> => {
+    if (!refreshPromise) {
+        refreshPromise = (async () => {
+            try {
+                const response = await fetch(`${BASE_URL}/auth/refresh`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+
+                if (!response.ok) return null;
+
+                const data = (await response.json()) as { access_token?: string };
+
+                if (!data.access_token) return null;
+
+                saveAccessToken(data.access_token);
+
+                return data.access_token;
+            }
+
+            catch {
+                return null;
+            }
+
+            finally {
+                refreshPromise = null;
+            }
+        })();
+    }
+
+    return refreshPromise;
+};
+
+export const logoutSession = async (): Promise<void> => {
+    try {
+        await fetch(`${BASE_URL}/auth/logout`, {
+            method: 'POST',
+            credentials: 'include'
+        });
+    }
+
+    catch {
+        // Proceed with local cleanup even if backend is unreachable
+    }
+
+    finally {
+        clearAccessToken();
+    }
+};
+
+const apiRequest = async <T>(endpoint: string, options: RequestInit = {}, hasRetried: boolean = false): Promise<T> => {
     const token = getAccessToken();
     const headers = new Headers(options.headers);  // Headers is a global object; you don't have to import it from anywhere.
 
@@ -70,10 +124,20 @@ const apiRequest = async <T>(endpoint: string, options: RequestInit = {}): Promi
 
     const response = await fetch(`${BASE_URL}${endpoint}`, {
         ...options,
-        headers
+        headers,
+        credentials: 'include'
     });
 
     if (!response.ok) {
+        // Silently refresh once on 401 for non-auth endpoints
+        if (response.status === 401 && !hasRetried && !AUTH_ENDPOINTS.has(endpoint)) {
+            const newToken = await refreshAccessToken();
+
+            if (newToken) {
+                return apiRequest<T>(endpoint, options, true);
+            }
+        }
+
         let errorMsg = `Request failed: ${response.status}`;
 
         try {

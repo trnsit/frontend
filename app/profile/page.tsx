@@ -10,7 +10,7 @@ import { User, Mail, ShieldCheck, Fingerprint, Calendar, LogOut, Loader2 } from 
 import { useRequireAuth } from '@/hooks/auth';
 import { useGetCurrentUser } from '@/hooks/accounts';
 
-import { clearAccessToken } from '@/lib/api';
+import { logoutSession } from '@/lib/api';
 
 import Navbar from '@/components/NavBar';
 
@@ -27,8 +27,8 @@ const Profile = (): React.ReactNode => {
         error
     } = useGetCurrentUser(hasToken);
 
-    const handleSignOut = (): void => {
-        clearAccessToken();
+    const handleSignOut = async (): Promise<void> => {
+        await logoutSession();
 
         queryClient.clear();
 

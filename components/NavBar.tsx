@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { LogOut } from 'lucide-react';
 
-import { clearAccessToken } from '@/lib/api';
+import { logoutSession } from '@/lib/api';
 
 import Logo from '@/components/Logo';
 
@@ -21,8 +21,8 @@ const Navbar = (): React.ReactNode => {
     const router = useRouter();
     const queryClient = useQueryClient();
 
-    const handleSignOut = (): void => {
-        clearAccessToken();
+    const handleSignOut = async (): Promise<void> => {
+        await logoutSession();
 
         queryClient.clear();
 
