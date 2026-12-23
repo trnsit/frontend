@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 
-import { ArrowLeft, CheckCircle2, GitBranch, Loader2, ShieldAlert, Wrench } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Copy, ExternalLink, GitBranch, Loader2, ShieldAlert, Wrench } from 'lucide-react';
 
 import { useGetScan } from '@/hooks/scans';
 import { useRequireAuth } from '@/hooks/auth';
@@ -23,10 +23,12 @@ const Scans = (): React.ReactNode => {
     const [selectedFinding, setSelectedFinding] = useState<ScanFinding | null>(null);
 
     const [filter, setFilter] = useState<'all' | 'active' | 'fp'>('all');
-
+    
     const [prepError, setPrepError] = useState<string>('');
-
+    
     const [isPreparing, setIsPreparing] = useState<boolean>(false);
+    
+    const [copiedDiff, setCopiedDiff] = useState<boolean>(false);
 
     const { scanId } = useParams<{ scanId: string }>();
 
@@ -191,7 +193,6 @@ const Scans = (): React.ReactNode => {
     return (
         <div className='min-h-screen bg-canvas text-ink'>
             <Navbar />
-
             <main className='max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6'>
                 {/* Header */}
                 <div className='flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-hairline'>
@@ -203,7 +204,6 @@ const Scans = (): React.ReactNode => {
                             <ArrowLeft size={12} />
                             Repositories
                         </Link>
-
                         <div className='flex flex-wrap items-center gap-3'>
                             <h1 className='text-2xl font-semibold tracking-tight text-ink'>
                                 Scan Results
@@ -216,13 +216,11 @@ const Scans = (): React.ReactNode => {
                                 {scan.status}
                             </span>
                         </div>
-
                         <p className='text-xs font-mono text-muted'>
                             started {new Date(scan.created_at).toLocaleString()}
                             {scan.completed_at && ` · completed ${new Date(scan.completed_at).toLocaleString()}`}
                         </p>
                     </div>
-
                     <div className='flex items-center gap-5 font-mono text-xs'>
                         <div>
                             <div className='text-muted uppercase'>Findings</div>
@@ -273,13 +271,15 @@ const Scans = (): React.ReactNode => {
                                 <span className='text-xs font-mono uppercase tracking-wider text-ink'>
                                     Findings ({visibleFindings.length})
                                 </span>
-
                                 <div className='flex items-center gap-1'>
                                     {(['all', 'active', 'fp'] as const).map((tab) => (
                                         <button
                                             key={tab}
                                             type='button'
-                                            onClick={() => setFilter(tab)}
+                                            onClick={() => {
+                                                setFilter(tab);
+                                                setSelectedFinding(null);
+                                            }}
                                             className={`px-2 py-0.5 rounded font-mono text-xs uppercase transition-colors cursor-pointer ${filter === tab
                                                     ? 'bg-panel text-ink border border-hairline'
                                                     : 'text-muted hover:text-ink border border-transparent'
@@ -349,13 +349,11 @@ const Scans = (): React.ReactNode => {
                                                 {activeFinding.file_path}:{activeFinding.line_number}
                                             </h2>
                                         </div>
-
                                         <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-mono text-xs ${getBadgeMeta(activeFinding.category, activeFinding.is_false_positive).badgeClass}`}>
                                             <ShieldAlert size={12} />
                                             {activeFinding.algorithm}
                                         </span>
                                     </div>
-
                                     <div className='p-5 space-y-4'>
                                         {/* Flagged snippet */}
                                         <div className='bg-code border border-hairline rounded-md overflow-hidden'>
@@ -438,10 +436,15 @@ const Scans = (): React.ReactNode => {
                                                     </div>
                                                 </div>
 
+                                                {(activeFinding.category === 'QUANTUM_VULNERABLE' || plan.complexity.toUpperCase() !== 'LOW') && (
+                                                    <div className='px-3 py-2.5 rounded-md bg-amber/10 border border-amber/30 text-xs text-amber'>
+                                                        Single-file draft only — verify cross-file callers, key serialization formats, and target-repo tests before merging.
+                                                    </div>
+                                                )}
+
                                                 <p className='text-sm text-ink leading-relaxed'>
                                                     {plan.explanation}
                                                 </p>
-
                                                 <div className='bg-code border border-hairline rounded-md overflow-hidden'>
                                                     <div className='px-3 py-1.5 border-b border-hairline font-mono text-xs text-muted'>
                                                         proposed file content
@@ -450,7 +453,6 @@ const Scans = (): React.ReactNode => {
                                                         {plan.migrated_file_content}
                                                     </pre>
                                                 </div>
-
                                                 <div className='flex justify-end'>
                                                     <button
                                                         type='button'
@@ -477,9 +479,24 @@ const Scans = (): React.ReactNode => {
                                                         : 'bg-danger/10 border-danger/30 text-danger'
                                                     }`}>
                                                     <p className='font-medium'>{execResult.message}</p>
+
                                                     {execResult.branch && (
-                                                        <p className='font-mono'>branch: {execResult.branch}</p>
+                                                        <div className='flex flex-wrap items-center justify-between gap-2'>
+                                                            <p className='font-mono'>branch: {execResult.branch}</p>
+                                                            {execResult.repo && (
+                                                                <a
+                                                                    href={`https://github.com/${execResult.repo}/tree/${execResult.branch}`}
+                                                                    target='_blank'
+                                                                    rel='noreferrer'
+                                                                    className='inline-flex items-center gap-1 font-mono text-xs underline hover:opacity-80'
+                                                                >
+                                                                    View on GitHub
+                                                                    <ExternalLink size={11} />
+                                                                </a>
+                                                            )}
+                                                        </div>
                                                     )}
+
                                                     {execResult.error && (
                                                         <p className='font-mono'>{execResult.error}</p>
                                                     )}
@@ -487,9 +504,21 @@ const Scans = (): React.ReactNode => {
 
                                                 {execResult.diff && (
                                                     <div className='bg-code border border-hairline rounded-md overflow-hidden'>
-                                                        <div className='px-3 py-1.5 border-b border-hairline font-mono text-xs text-muted'>
-                                                            unified diff
-                                                        </div>
+                                                    <div className='px-3 py-1.5 border-b border-hairline flex items-center justify-between gap-2 font-mono text-xs text-muted'>
+                                                        <span>unified diff</span>
+                                                        <button
+                                                            type='button'
+                                                            onClick={() => {
+                                                                navigator.clipboard.writeText(execResult.diff ?? '');
+                                                                setCopiedDiff(true);
+                                                                setTimeout(() => setCopiedDiff(false), 1800);
+                                                            }}
+                                                            className='inline-flex items-center gap-1 text-muted hover:text-ink transition-colors cursor-pointer'
+                                                        >
+                                                            {copiedDiff ? <Check size={12} className='text-teal' /> : <Copy size={12} />}
+                                                            {copiedDiff ? 'Copied' : 'Copy'}
+                                                        </button>
+                                                    </div>
                                                         <pre className='py-2 font-mono text-xs overflow-x-auto leading-6'>
                                                             {execResult.diff.split('\n').map((line, i) => {
                                                                 const isAdd = line.startsWith('+') && !line.startsWith('+++');

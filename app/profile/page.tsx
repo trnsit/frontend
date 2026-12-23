@@ -1,16 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
-import { useQueryClient } from '@tanstack/react-query';
-
-import { User, Mail, ShieldCheck, Fingerprint, Calendar, LogOut, Loader2 } from 'lucide-react';
+import { User, Mail, ShieldCheck, Fingerprint, Calendar, Loader2 } from 'lucide-react';
 
 import { useRequireAuth } from '@/hooks/auth';
 import { useGetCurrentUser } from '@/hooks/accounts';
-
-import { logoutSession } from '@/lib/api';
 
 import Navbar from '@/components/NavBar';
 import PasswordCard from '@/components/PasswordCard';
@@ -18,23 +13,11 @@ import PasswordCard from '@/components/PasswordCard';
 const Profile = (): React.ReactNode => {
     const hasToken = useRequireAuth();
 
-    const queryClient = useQueryClient();
-
-    const router = useRouter();
-
     const {
         data: user,
         isLoading,
         error
     } = useGetCurrentUser(hasToken);
-
-    const handleSignOut = async (): Promise<void> => {
-        await logoutSession();
-
-        queryClient.clear();
-
-        router.replace('/login');
-    };
 
     if (!hasToken || isLoading) {
         return (
@@ -132,18 +115,6 @@ const Profile = (): React.ReactNode => {
                                 Workspace Administrator
                             </span>
                         </div>
-                    </div>
-
-                    {/* Sign Out Action */}
-                    <div className='px-5 py-3.5 bg-panel-hover/40 border-t border-hairline flex justify-end'>
-                        <button
-                            type='button'
-                            onClick={handleSignOut}
-                            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-hairline text-xs font-medium text-muted hover:text-danger hover:border-danger/40 transition-colors cursor-pointer'
-                        >
-                            <LogOut size={13} />
-                            Sign Out
-                        </button>
                     </div>
                 </div>
                 <PasswordCard hasPassword={user.has_password} />

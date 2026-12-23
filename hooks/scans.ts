@@ -27,7 +27,14 @@ export const useGetScansByRepository = (repositoryId: string, enabled: boolean =
     return useQuery({
         queryKey: scanKeys.byRepository(repositoryId),
         queryFn: () => getScansByRepository(repositoryId),
-        enabled: enabled && Boolean(repositoryId)
+        enabled: enabled && Boolean(repositoryId),
+        refetchInterval: (query) => {
+            const hasActiveScan = query.state.data?.some(
+                (scan) => scan.status === 'pending' || scan.status === 'running'
+            );
+
+            return hasActiveScan ? 3000 : false;
+        }
     });
 };
 
