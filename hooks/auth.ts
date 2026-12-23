@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 
 import { useRouter } from 'next/navigation';
 
-import { getAccessToken } from '@/lib/api';
+import { getAccessToken, refreshAccessToken } from '@/lib/api';
 
 export const useRequireAuth = (): boolean => {
     const [hasToken, setHasToken] = useState<boolean>(false);
@@ -12,19 +12,43 @@ export const useRequireAuth = (): boolean => {
     const router = useRouter();
 
     useEffect(() => {
-        const token = getAccessToken();
+        let active = true;
 
-        if (!token) {
+        const verify = async (): Promise<void> => {
+            const token = getAccessToken();
+
+            if (token) {
+                if (active) {
+                    setHasToken(true);
+                }
+
+                return;
+            }
+
+            const refreshed = await refreshAccessToken();
+
+            if (!active) {
+                return;
+            }
+
+            if (refreshed) {
+                setHasToken(true);
+
+                return;
+            }
+
             router.replace('/login');
+        };
 
-            return;
-        }
+        void verify();  // void - Run the async function w/o awaiting.
 
-        // A blank generic Promise object is created and resolved just to run the 'then' method
-        // to run 'setHasToken(true)' as a microtask to avoid React flagging calling setState directly inside useEffect:
-        Promise.resolve().then(() => setHasToken(true));
+        // useEffect doesn't allow to have an awaited callback inside it,
+        // because it always expect to return either nothing or a cleanup function.
+        // That's why 'verify' is run using 'void'.
 
-        // Promise.resolve() is just a built-in shortcut for: new Promise((resolve) => resolve()).
+        return () => {
+            active = false;
+        };
     }, [router]);
 
     return hasToken;

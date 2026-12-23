@@ -18,9 +18,13 @@ const LoginSuccessPage = (): React.ReactNode => {
         const token = new URLSearchParams(window.location.search).get('token');
 
         if (!token) {
+            // A blank generic Promise object is created and resolved just to run the 'then' method
+            // to run 'setError(...)' as a microtask to avoid React flagging calling setState directly inside useEffect:
             Promise.resolve().then(() => {
                 setError('No authentication token was returned.');
             });
+
+            // Promise.resolve() is just a built-in shortcut for: new Promise((resolve) => resolve()).
 
             return;
         }

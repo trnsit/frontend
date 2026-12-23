@@ -13,6 +13,7 @@ import { useGetCurrentUser } from '@/hooks/accounts';
 import { logoutSession } from '@/lib/api';
 
 import Navbar from '@/components/NavBar';
+import PasswordCard from '@/components/PasswordCard';
 
 const Profile = (): React.ReactNode => {
     const hasToken = useRequireAuth();
@@ -145,6 +146,7 @@ const Profile = (): React.ReactNode => {
                         </button>
                     </div>
                 </div>
+                <PasswordCard hasPassword={user.has_password} />
             </main>
         </div>
     );
